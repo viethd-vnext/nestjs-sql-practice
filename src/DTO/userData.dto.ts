@@ -1,4 +1,7 @@
-import { IsBoolean, IsEmail, IsEnum, IsNumber, IsOptional, IsString, Max, MaxLength, Min, MinLength } from "class-validator";
+import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, Max, MaxLength, Min, MinLength } from "class-validator";
+import bcrypt from "bcryptjs";
+import { BeforeInsert, BeforeUpdate } from "typeorm";
+import * as crypto from "crypto";
 
 export class UserDTO {
     @IsOptional()
@@ -19,15 +22,15 @@ export class UserDTO {
     role: 'user' | 'guide' | 'lead-guide' | 'admin'
 
     @IsOptional()
-    @IsNumber()
+    @IsString()
     @Min(8, { message: 'Minimum 8 characters' })
     @Max(40, { message: 'Maximum 40 characters' })
-    password: number;
+    password: string | null | undefined;
 
-    @IsNumber()
+    @IsString()
     @Min(8, { message: 'Minimum 8 characters' })
     @Max(40, { message: 'Maximum 40 characters' })
-    passwordConfirm: number;
+    passwordConfirm: string | null | undefined;
    
     @IsOptional()
     passwordChangedAt: Date;
@@ -40,5 +43,5 @@ export class UserDTO {
 
     @IsOptional()
     @IsBoolean({message: "Must be a true/false boolean."})  
-    isActive: boolean;
+    active: boolean;
 }

@@ -1,5 +1,6 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
-
+import * as bcrypt from 'bcryptjs'
+import { Entity, PrimaryGeneratedColumn, Column, BeforeInsert, BeforeUpdate } from 'typeorm';
+import * as crypto from "crypto";
 @Entity()
 export class User {
     @PrimaryGeneratedColumn()
@@ -24,18 +25,39 @@ export class User {
     @Column({ nullable: false, select: false })
     password: string;
 
-    @Column({ nullable: false, select: false })
+    @Column({ nullable: true, select: false })
     passwordConfirm: string;
 
     @Column({ type: 'timestamp', nullable: true })
-    passwordChangedAt: Date;
+    passwordChangedAt: Date | null | undefined;
 
     @Column({ nullable: true })
     passwordResetToken: string;
 
     @Column({ type: 'timestamp', nullable: true })
-    passwordResetExpires: Date;
+    passwordResetExpires: Date | null | undefined;
 
     @Column({ default: true, select: false })
     active: boolean;
+    @BeforeInsert()
+    @BeforeUpdate()
+    async hashPassword() {
+        if (this.password) {
+            this.password = await bcrypt.hash(this.password, 12)
+            this.passwordConfirm = ''
+        }
+    }
+    changedPasswordAfter(JWTTimestamp: number) {
+        if (this.passwordChangedAt) {
+            const changedTimestamp = Math.floor(this.passwordChangedAt.getTime() / 1000)
+            return JWTTimestamp < changedTimestamp
+        }
+        return false
+    }
+    createPasswordResetToken() {
+        const resetToken = crypto.randomBytes(32).toString('hex')
+        this.passwordResetToken = crypto.createHash('sha256').update(resetToken).digest('hex')
+        this.passwordResetExpires = new Date(Date.now() +10*60*1000)
+        return resetToken
+    }
 }
